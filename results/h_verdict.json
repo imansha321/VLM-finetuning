@@ -1,0 +1,22 @@
+{
+ "b_trend (gap@smallest - gap@largest budget)": {
+  "budgets": [
+   2,
+   8
+  ],
+  "value": -0.0025,
+  "ci95": [
+   -0.0266,
+   0.0216
+  ],
+  "supported": false
+ },
+ "a_AdaLoRA_better_at_budget (CI95 lo > 0)": {
+  "2": false,
+  "8": false
+ },
+ "a_gap_value_per_budget": {
+  "2": 0.0052,
+  "8": 0.0076
+ }
+}

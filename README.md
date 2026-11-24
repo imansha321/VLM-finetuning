@@ -1,437 +1,54 @@
-# VLM_finetuning
-
-## LoRA Finetuning for Vision-Language Models
-
-This project investigates whether the main idea behind **AdaLoRA (Adaptive Low-Rank Adaptation)** transfers from language models to the vision-language domain.
-
-The experiment uses **SmolVLM-256M** and compares **AdaLoRA** with standard **LoRA** on a Visual Question Answering (VQA) task.
-
----
-
-## Project Overview
-
-The main research question is:
-
-> **Does AdaLoRA improve parameter-efficient fine-tuning of a small vision-language model compared with standard LoRA under a similar trainable-parameter budget?**
-
-### Experiment
-
-```text
-                 SmolVLM-256M
-                       │
-              ┌────────┴────────┐
-              │                 │
-           LoRA              AdaLoRA
-              │                 │
-              └────────┬────────┘
-                       │
-                      VQA
-                       │
-                  Comparison
-```
-
----
-
-## Repository Structure
-
-```text
-VLM_finetuning/
-│
-├── README.md
-│
-├── notebooks/
-│   └── VLM_finetuning.ipynb
-│
-├── src/
-│   ├── data.py
-│   ├── model.py
-│   ├── train.py
-│   └── evaluate.py
-│
-├── results/
-│   ├── results.csv
-│   ├── training_curves.png
-│   └── rank_analysis.png
-│
-└── requirements.txt
-```
-
-For the assignment, the main implementation can also be provided as a single Google Colab notebook.
-
----
-
-# 1. LoRA Variant
-
-## AdaLoRA
-
-The selected LoRA variant is **AdaLoRA**.
-
-AdaLoRA extends standard LoRA by dynamically allocating the available low-rank parameter budget between different layers.
-
-### Standard LoRA
-
-Standard LoRA normally uses a fixed rank:
-
-```text
-Layer 1 → rank 8
-Layer 2 → rank 8
-Layer 3 → rank 8
-Layer 4 → rank 8
-```
-
-### AdaLoRA
-
-AdaLoRA can allocate different ranks:
-
-```text
-Layer 1 → rank 4
-Layer 2 → rank 12
-Layer 3 → rank 2
-Layer 4 → rank 14
-```
-
-The idea is that different layers may have different importance for the downstream task.
-
----
-
-# 2. Vision-Language Model
-
-## SmolVLM-256M
-
-The selected VLM is:
-
-**SmolVLM-256M**
-
-The model accepts both an image and text input:
-
-```text
-Image + Question
-       ↓
- SmolVLM-256M
-       ↓
-     Answer
-```
-
----
-
-# 3. Research Hypothesis
-
-The central concept taken from AdaLoRA is:
-
-> Different model components do not contribute equally to adaptation, so the available parameter budget should be allocated according to the importance of different layers.
-
-This is translated into the following vision-language hypothesis:
-
-> **AdaLoRA will achieve better VQA performance than standard LoRA under a similar trainable-parameter budget because it can allocate more adaptation capacity to the VLM components that are important for the VQA task.**
-
----
-
-# 4. Dataset
-
-## DocVQA
-
-The selected dataset is **DocVQA**.
-
-DocVQA contains document images together with questions and answers.
-
-Example:
-
-```text
-Document Image
-      +
-"What is the invoice number?"
-      ↓
-"INV-10245"
-```
-
----
-
-## Dataset Subset
-
-Initial target:
-
-```text
-Training:    2,000 examples
-Validation:    500 examples
-Testing:      500 examples
-```
-
-The same dataset subset will be used for both LoRA and AdaLoRA.
-
-If GPU memory or training time becomes a limitation, the number of examples can be reduced while keeping the same subset for both experiments.
-
----
-
-# 5. Experimental Setup
-
-Two main fine-tuning experiments will be performed.
-
-## Experiment 1 – LoRA
-
-The pretrained SmolVLM-256M is loaded and standard LoRA adapters are added.
-
-```text
-SmolVLM-256M
-     │
-     ├── Frozen weights
-     │
-     └── LoRA adapters
-             │
-             ↓
-          Training
-```
-
----
-
-## Experiment 2 – AdaLoRA
-
-The same pretrained SmolVLM-256M is used with AdaLoRA.
-
-```text
-SmolVLM-256M
-     │
-     ├── Frozen weights
-     │
-     └── AdaLoRA adapters
-             │
-             ↓
-    Adaptive rank allocation
-             │
-             ↓
-          Training
-```
-
----
-
-# 6. Fair Comparison
-
-To make the comparison meaningful, both experiments will use the same:
-
-* pretrained model
-* training dataset
-* validation dataset
-* test dataset
-* training procedure
-* batch size
-* number of training steps
-* learning-rate schedule
-* target modules
-* approximate trainable parameter budget
-
-The main difference is:
-
-```text
-LoRA     → Fixed rank allocation
-AdaLoRA  → Adaptive rank allocation
-```
-
----
-
-# 7. Evaluation
-
-The experiment will evaluate more than just the overall VQA score.
-
-## Overall Performance
-
-The main comparison will be:
-
-| Model                  | VQA Score |
-| ---------------------- | --------: |
-| SmolVLM-256M           |       TBD |
-| SmolVLM-256M + LoRA    |       TBD |
-| SmolVLM-256M + AdaLoRA |       TBD |
-
----
-
-## Question-Type Analysis
-
-Where possible, the test examples will be grouped according to question characteristics.
-
-For example:
-
-| Question Type | LoRA | AdaLoRA | Difference |
-| ------------- | ---: | ------: | ---------: |
-| Text/OCR      |  TBD |     TBD |        TBD |
-| Numerical     |  TBD |     TBD |        TBD |
-| Layout        |  TBD |     TBD |        TBD |
-| Other         |  TBD |     TBD |        TBD |
-| Overall       |  TBD |     TBD |        TBD |
-
-This helps determine whether AdaLoRA provides improvements for particular visual-language capabilities rather than only measuring the overall score.
-
----
-
-# 8. AdaLoRA Rank Analysis
-
-An additional analysis will investigate how AdaLoRA distributes its parameter budget.
-
-For example:
-
-```text
-Module                    Final Rank
--------------------------------------
-Layer 1                       4
-Layer 2                      12
-Layer 3                       6
-Layer 4                      14
-...
-```
-
-The final rank allocation can then be compared with the performance of different question types.
-
-This provides a more specific interpretation of the AdaLoRA concept in the vision-language setting.
-
----
-
-# 9. Expected Outcomes
-
-The experiment does not assume that AdaLoRA will definitely outperform LoRA.
-
-Possible results include:
-
-### AdaLoRA performs better
-
-```text
-AdaLoRA > LoRA
-```
-
-This would support the hypothesis that adaptive parameter allocation is useful for VLM fine-tuning.
-
-### Similar performance
-
-```text
-AdaLoRA ≈ LoRA
-```
-
-This would suggest that adaptive allocation provides limited benefit for this particular VLM and dataset.
-
-### LoRA performs better
-
-```text
-AdaLoRA < LoRA
-```
-
-This would suggest that the AdaLoRA advantage does not necessarily transfer to this particular vision-language setting.
-
-All three outcomes are useful for testing the research hypothesis.
-
----
-
-# 10. Technologies
-
-The project uses:
-
-* Python
-* PyTorch
-* Hugging Face Transformers
-* Hugging Face PEFT
-* Hugging Face Datasets
-* Google Colab
-
-Main libraries:
-
-```text
-torch
-transformers
-peft
-datasets
-accelerate
-Pillow
-```
-
----
-
-# 11. Running the Project
-
-### 1. Clone the repository
-
-```bash
-git clone https://github.com/imansha321/VLM-finetuning
-cd VLM-finetuning
-```
-
-### 2. Install dependencies
-
-```bash
-pip install -r requirements.txt
-```
-
-### 3. Open the notebook
-
-```text
-notebooks/VLM_finetuning.ipynb
-```
-
-The notebook contains the complete pipeline:
-
-```text
-Install dependencies
-        ↓
-Load DocVQA
-        ↓
-Select dataset subset
-        ↓
-Load SmolVLM-256M
-        ↓
-Train LoRA baseline
-        ↓
-Evaluate LoRA
-        ↓
-Train AdaLoRA
-        ↓
-Evaluate AdaLoRA
-        ↓
-Compare results
-        ↓
-Analyze AdaLoRA rank allocation
-```
-
----
-
-# 12. Reproducibility
-
-A fixed random seed will be used where possible:
-
-```python
-SEED = 42
-```
-
-The following will also be recorded:
-
-* dataset split
-* number of examples
-* model checkpoint
-* LoRA configuration
-* AdaLoRA configuration
-* learning rate
-* batch size
-* number of epochs/steps
-* random seed
-* evaluation settings
-
-This allows the main experimental result to be reproduced.
-
----
-
-# 14. Research Question
-
-The final research question is:
-
-> **Does adaptive rank allocation in AdaLoRA improve parameter-efficient fine-tuning of SmolVLM-256M for Visual Question Answering compared with standard LoRA under a similar parameter budget?**
-
----
-
-## Summary
-
-| Component           | Selection                                |
-| ------------------- | ---------------------------------------- |
-| Assignment          | EN4554 – Assignment 1 Part 1             |
-| LoRA Variant        | AdaLoRA                                  |
-| VLM                 | SmolVLM-256M                             |
-| Task                | Visual Question Answering                |
-| Dataset             | DocVQA                                   |
-| Baseline            | Standard LoRA                            |
-| Evaluation          | VQA performance + question-type analysis |
-| Additional Analysis | AdaLoRA rank allocation                  |
-| Platform            | Google Colab                             |
-| Repository          | `VLM_finetuning`                         |
+# AdaLoRA vs LoRA for a Vision-Language Model (SmolVLM-256M on DocVQA)
+
+EN4554 - Assignment 1, Part 1. Does the main claim of **AdaLoRA** (Zhang et al., ICLR 2023,
+[`adaLoRA.pdf`](adaLoRA.pdf)) transfer from text models to a vision-language model?
+
+
+## Paper claim and tested hypothesis
+
+**Paper claim.** LoRA spreads a fixed parameter budget evenly over all weight matrices, but matrices
+differ in importance; AdaLoRA parameterises the update as an SVD (`P diag(E) Q`) and prunes singular
+values by an importance score, re-allocating the same *final* budget to the matrices that matter,
+and the abstract says it helps "especially in the low budget settings".
+The paper's own numbers only partly back that last part: GLUE average (Table 1) gap is +0.71 at ~0.3M
+params (88.15 -> 88.86) but +0.97 at ~1.2M (88.34 -> 89.31); SQuADv2 gap is +1.2 F1 at 0.08% (largest
+at the smallest budget); XSum gap *grows* with budget (Sec. 4.4). So "the gap grows as the budget
+shrinks" is a genuinely open question, which is what Hb tests on a VLM.
+
+**H (tested here).** On DocVQA with SmolVLM-256M, at a *matched final trainable-parameter budget*
+AdaLoRA >= LoRA, **and the gap (AdaLoRA - LoRA) grows as the budget shrinks.**
+
+H is two testable statements: (a) gap > 0 at each budget, (b) gap(smallest budget) > gap(largest budget).
+
+## Setup
+
+| | |
+|---|---|
+| Model | `HuggingFaceTB/SmolVLM-256M-Instruct` (256M params, fp32 weights + bf16/fp16 autocast) |
+| Adapted matrices | all `q,k,v,o,gate,up,down` projections of the **text backbone** (`--scope all` also adds the SigLIP tower) |
+| LoRA | `peft.LoraConfig`, rank `r`, alpha 32, dropout 0.05 |
+| AdaLoRA | `peft.AdaLoraConfig` (`init_r` = {4,6,12}, `target_r` = r, alpha 32, `tinit`/`tfinal`/`deltaT`/`total_step` set explicitly, `orth_reg_weight` 0.1); budget updated each step via `model.base_model.update_and_allocate()` |
+| Budgets | `r in {2, 4, 8}` for LoRA = final *average* rank `r_bar` for AdaLoRA; AdaLoRA starts at `{4, 6, 12}` (paper App. C.1) |
+| Seeds | 3 per cell -> 3 budgets x 3 seeds x 2 methods = 18 runs + 1 zero-shot |
+| Data | DocVQA (`HuggingFaceM4/DocumentVQA`): **2,000 train** (official train), **300 dev** + **500 test** (disjoint slices of the official *validation* split - the official test answers are hidden) |
+| Metric | **ANLS** (official DocVQA metric, all reference answers) and exact match; paired bootstrap over the same 500 test questions |
+| Baselines | zero-shot SmolVLM-256M, LoRA at every budget |
+| Training | 3 epochs, batch 4 (T = 1,500 steps), AdamW lr 3e-4, linear schedule; AdaLoRA: t_i = 10% T, t_f = 40% T, mask every 10 steps; final model is used (no best-val checkpointing, because AdaLoRA's budget changes during training) |
+
+**Budget accounting is reported honestly:** `results/h_results.csv` lists *active* parameters at the end
+of training (LoRA `r(d_in+d_out)`, AdaLoRA `rank_k(d_in+d_out+1)`) and AdaLoRA's *stored* parameters
+(which are ~1.5-2x larger during training because it starts from a higher rank, exactly as in the paper).
+
+Secondary analyses (not part of H): ANLS by DocVQA's own `question_types` labels
+(`results/h_by_question_type.csv`) and a rank heat-map of where AdaLoRA put its rank
+(`results/rank_heatmap_r*.png`).
+
+## Known limitations
+
+- 256M model, 2k training questions, image longest-edge 1024 px: absolute ANLS will be below published
+  SmolVLM numbers (which use larger inputs); only the *relative* LoRA/AdaLoRA comparison is the target.
+- One learning rate (3e-4) for both methods; the paper tunes it per method. If AdaLoRA loses, a small
+  LR sweep (`--lr`) is the first thing to check before concluding the claim does not transfer.
+- AdaLoRA's gain over LoRA mixes three ingredients (SVD parameterisation, orthogonality regulariser,
+  allocation); H tests the full method, not allocation alone (paper Table 5 shows the SVD form alone helps).
+- With 3 seeds, seed std is a rough estimate; the bootstrap CI only captures test-set sampling noise.
